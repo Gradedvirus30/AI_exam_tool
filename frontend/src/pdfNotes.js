@@ -12,10 +12,12 @@ export async function extractPdfNotes(file) {
   try {
     const pdf = await task.promise;
     const chunks = [];
+    const pages = [];
     for (let number = 1; number <= pdf.numPages; number += 1) {
       const page = await pdf.getPage(number);
       const { items } = await page.getTextContent();
       const text = items.map(item => item.str ?? '').join(' ').replace(/\s+/g, ' ').trim();
+      pages.push({ number, text });
       let start = 0;
       while (start < text.length) {
         const limit = start + CHUNK_LENGTH;
@@ -30,7 +32,7 @@ export async function extractPdfNotes(file) {
       }
       page.cleanup();
     }
-    return chunks;
+    return { chunks, pages };
   } finally {
     await task.destroy();
   }

@@ -11,12 +11,12 @@ export default function Upload({ notes, onLoad }) {
     setLoading(true);
     setMessage('');
     try {
-      const chunks = await extractPdfNotes(file);
+      const { chunks, pages } = await extractPdfNotes(file);
       if (chunks.length === 0) {
         setMessage('No readable text found. Try a PDF with selectable text.');
         return;
       }
-      onLoad({ name: file.name, chunks });
+      onLoad({ name: file.name, chunks, pages });
       setMessage('PDF ready. Pick a study mode to continue.');
     } catch {
       setMessage('Could not read this PDF. Try an unlocked PDF with selectable text.');

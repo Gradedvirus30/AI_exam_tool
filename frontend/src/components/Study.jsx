@@ -22,31 +22,72 @@ export default function Study({ mode, notes }) {
   const answers = answerMarker ? text.slice(answerMarker.index + answerMarker[0].length).trim() : '';
 
   async function generate(event) {
-    event.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const response = await fetch('/api/study', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode,
-          prompt: prompt.trim(),
-          context: findRelevantNotes(notes.chunks, prompt),
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || typeof result?.text !== 'string') {
-        throw new Error(result?.error || 'The study service is unavailable. Try again shortly.');
-      }
-      setText(result.text);
-      setShowAnswers(false);
-    } catch (cause) {
-      setError(cause.message);
-    } finally {
-      setLoading(false);
+  event.preventDefault();
+  setError('');
+  setText('');
+  setShowAnswers(false);
+  setLoading(true);
+
+  async function requestText(task, context) {
+    const response = await fetch('/api/study', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, prompt: task, context }),
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || typeof result?.text !== 'string') {
+      throw new Error(result?.error || 'The study service is unavailable.');
     }
+
+    return result.text;
   }
+
+  try {
+    if (mode === 'summary' && !prompt.trim()) {
+      const sections = [];
+
+      for (const page of notes.pages) {
+        if (!page.text.trim()) {
+          sections.push(`## Page ${page.number}\nNo selectable text found.`);
+          setText(sections.join('\n\n'));
+          continue;
+        }
+
+        const parts = [];
+
+        try {
+          for (let start = 0; start < page.text.length; start += 4800) {
+            const end = Math.min(start + 5000, page.text.length);
+
+            parts.push(await requestText(
+              `Summarize this excerpt from page ${page.number}. ` +
+              'Preserve its key facts and formulas. Use only the supplied text.',
+              page.text.slice(start, end),
+            ));
+
+            if (end === page.text.length) break;
+          }
+        } catch (error) {
+          throw new Error(`Summary stopped on page ${page.number}. ${error.message}`);
+        }
+
+        sections.push(`## Page ${page.number}\n${parts.join('\n\n')}`);
+        setText(sections.join('\n\n'));
+      }
+
+      return;
+    }
+
+    const context = findRelevantNotes(notes.chunks, prompt);
+    setText(await requestText(prompt.trim(), context));
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
+  }
+}
 
   function download() {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -65,12 +106,14 @@ export default function Study({ mode, notes }) {
         <input
           aria-label={placeholder}
           type="text"
-          placeholder={placeholder}
+          placeholder={mode === 'summary' ? 'Leave blank to summarize the whole PDF' : placeholder}
           maxLength={1000}
           value={prompt}
           onChange={event => setPrompt(event.target.value)}
         />
-        <button disabled={!notes || !prompt.trim() || loading}>{loading ? 'Generating…' : button}</button>
+        <button disabled={!notes || loading || (mode !== 'summary' && !prompt.trim())}>
+  	  {loading ? 'Generating…' : button}
+	</button>
       </form>
       {error && <p role="alert">{error}</p>}
       {text && (

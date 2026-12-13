@@ -1,151 +1,48 @@
-import axios from "axios";
-import { useState } from "react";
+import { useState } from 'react';
+import { extractPdfNotes } from '../pdfNotes';
 
-function Upload(){
+export default function Upload({ notes, onLoad }) {
+  const [file, setFile] = useState(null);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-const [file,setFile]=useState(null);
+  async function readNotes(event) {
+    event.preventDefault();
+    setLoading(true);
+    setMessage('');
+    try {
+      const chunks = await extractPdfNotes(file);
+      if (chunks.length === 0) {
+        setMessage('No readable text found. Try a PDF with selectable text.');
+        return;
+      }
+      onLoad({ name: file.name, chunks });
+      setMessage('PDF ready. Pick a study mode to continue.');
+    } catch {
+      setMessage('Could not read this PDF. Try an unlocked PDF with selectable text.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
-const [message,setMessage]=useState("");
-
-const [uploadedName,setUploadedName]=useState(
-
-localStorage.getItem("uploadedFile") || ""
-
-);
-
-const uploadPDF=async()=>{
-
-if(!file){
-
-setMessage(
-"Please choose a PDF"
-);
-
-return;
-
+  return (
+    <div className="card">
+      <h3>Upload Notes</h3>
+      <form onSubmit={readNotes}>
+        <input
+          aria-label="Choose a PDF"
+          type="file"
+          accept=".pdf,application/pdf"
+          disabled={loading}
+          onChange={event => {
+            setFile(event.target.files[0] ?? null);
+            setMessage('');
+          }}
+        />
+        <button disabled={!file || loading}>{loading ? 'Reading PDF…' : '📤 Upload'}</button>
+      </form>
+      {notes && <p>📄 Current PDF: <b>{notes.name}</b></p>}
+      <p role="status">{message}</p>
+    </div>
+  );
 }
-
-const formData=
-new FormData();
-
-formData.append(
-"file",
-file
-);
-
-try{
-
-const response=
-await axios.post(
-
-"https://aiexamtool-production.up.railway.app/upload",
-
-formData
-
-);
-
-const filename=
-response.data.filename;
-
-localStorage.setItem(
-
-"session_id",
-
-response.data.session_id
-
-);
-
-setMessage(
-
-`✅ Uploaded: ${filename}`
-
-);
-
-localStorage.setItem(
-
-"uploadedFile",
-
-filename
-
-);
-
-setUploadedName(
-filename
-);
-
-}
-
-catch{
-
-setMessage(
-"Upload failed"
-);
-
-}
-
-};
-
-return(
-
-<div className="card">
-
-<h3>Upload Notes</h3>
-
-<input
-
-type="file"
-
-accept=".pdf"
-
-onChange={(e)=>
-setFile(
-e.target.files[0]
-)
-}
-
-/>
-
-<button
-onClick={uploadPDF}
->
-
-📤 Upload
-
-</button>
-
-<p className="warning">
-
-⚠ Recommended:
-Keep PDFs under 100 pages
-
-</p>
-
-{uploadedName && (
-
-<p>
-
-📄 Current PDF:
-
-<b>
-
-{uploadedName}
-
-</b>
-
-</p>
-
-)}
-
-<p>
-
-{message}
-
-</p>
-
-</div>
-
-);
-
-}
-
-export default Upload;

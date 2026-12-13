@@ -4,16 +4,13 @@ import {useState} from "react";
 import { Analytics } from '@vercel/analytics/react';
 
 import Upload from "./components/Upload";
-import Ask from "./components/Ask";
-import Summary from "./components/Summary";
-import Revision from "./components/Revision";
-import Quiz from "./components/Quiz";
-import Flashcards from "./components/Flashcards";
+import Study from "./components/Study";
 
 function App(){
 
 const [activeTab,setActiveTab]=
 useState("upload");
+const [notes, setNotes] = useState(null);
 
 
 return(
@@ -146,17 +143,9 @@ setActiveTab("flashcards")
 
 <h1>Dashboard</h1>
 
-{activeTab==="upload" && <Upload/>}
-
-{activeTab==="ask" && <Ask/>}
-
-{activeTab==="summary" && <Summary/>}
-
-{activeTab==="revision" && <Revision/>}
-
-{activeTab==="quiz" && <Quiz/>}
-
-{activeTab==="flashcards" && <Flashcards/>}
+{activeTab === "upload"
+  ? <Upload notes={notes} onLoad={setNotes} />
+  : <Study key={activeTab} mode={activeTab} notes={notes} />}
 
 </div>
 

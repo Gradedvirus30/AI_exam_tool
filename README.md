@@ -1,78 +1,19 @@
 # AI Exam Assistant
 
-AI Exam Assistant is a full-stack web application designed to help students study more efficiently by processing uploaded PDF notes and generating AI-powered study resources. The application enables users to interact with their study material through question answering, summaries, revision notes, quizzes, and flashcards.
+Madhav Mohan · Manipal Institute of Technology · Cyber Physical Systems
 
-## Features
+Upload a PDF with selectable text and use it to ask questions, write summaries and revision notes, generate quizzes, and make flashcards.
 
-- Upload PDF notes
-- Ask questions based on uploaded content
-- Generate detailed study summaries
-- Create concise revision notes
-- Generate quizzes and MCQs
-- Generate flashcards
-- Session-based multi-user support
-- Cloud deployment for public access
+The React app extracts text and ranks passages in the browser. Notes stay in memory until the page reloads or another PDF is loaded. Only the passages selected for a study request are sent to the Vercel Function and Groq. The API key is available only to the function.
 
-## Tech Stack
+## Development
 
-### Frontend
-- React
-- Axios
-- Vercel
+1. Run `npm ci` inside `frontend`.
+2. Run `npm run dev` for the UI, or `npx vercel dev` for the UI and API together.
+3. For generation, configure a server-side `GROQ_API_KEY`. Optionally override the default model (`openai/gpt-oss-20b`) with `GROQ_MODEL`.
 
-### Backend
-- FastAPI
-- Groq API
-- PyPDF
-- LangChain Text Splitter
-- Railway
+## Vercel deployment
 
-## System Architecture
+Use the existing Vercel project to retain its production URL. Set its Root Directory to `frontend` and Framework Preset to Vite. Add `GROQ_API_KEY` under Environment Variables for Production and Preview, then deploy this revision. PDF processing requires no hosted storage.
 
-```text
-User Uploads PDF
-        ↓
-PDF Text Extraction
-        ↓
-Text Chunking and Retrieval
-        ↓
-Groq LLM Processing
-        ↓
-Study Material Generation
-        ↓
-Frontend Display
-```
-
-## Workflow
-
-1. Users upload PDF notes
-2. The backend extracts text from uploaded documents
-3. Content is split into manageable chunks
-4. Session IDs isolate content for multiple users
-5. Users can generate:
-   - Question answers
-   - Summaries
-   - Revision notes
-   - Quizzes
-   - Flashcards
-
-## Deployment
-
-Frontend: Vercel
-
-Backend: Railway
-
-## Future Improvements
-
-- Semantic vector search
-- User authentication
-- Persistent database storage
-- Chat history support
-- Improved retrieval ranking
-- PDF highlighting and annotation
-
-## Author
-
-Madhav Mohan  
-Manipal Institute of Technology  
-Cyber Physical Systems
+After deploying, load a sample PDF, generate a quiz from a topic in that sample, and check that the answer toggle works.
